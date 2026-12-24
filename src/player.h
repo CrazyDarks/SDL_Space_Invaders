@@ -9,6 +9,7 @@ typedef struct {
     float speed;
     int lives;
     int score;
+    float hit_timer;
 } Player;
 
 void player_init(Player *player, float x, float y);

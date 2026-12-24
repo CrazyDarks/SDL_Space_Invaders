@@ -3,8 +3,15 @@
 #include "bullet.h"
 #include "enemy.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+static int rects_overlap(float ax, float ay, float aw, float ah, float bx, float by, float bw, float bh) {
+    return (ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by);
+}
 
 void run_game(void) {
+    srand((unsigned int)time(NULL));
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         printf("SDL_Init Error: %s\n", SDL_GetError());
         return;
@@ -44,6 +51,11 @@ void run_game(void) {
         printf("Warning: Failed to load Image/Laser1.2.png: %s\n", SDL_GetError());
     }
 
+    SDL_Texture *enemyBulletTexture = IMG_LoadTexture(renderer, "Image/Raketa1.2.png");
+    if (!enemyBulletTexture) {
+        printf("Warning: Failed to load Image/Raketa1.2.png: %s\n", SDL_GetError());
+    }
+
     // Завантажуємо масив текстур для різних типів ворогів
     SDL_Texture *enemyTextures[4];
     enemyTextures[0] = IMG_LoadTexture(renderer, "Image/center_AI.png"); // тип 0: внутрішній блок
@@ -65,6 +77,10 @@ void run_game(void) {
     SDL_Event event;
     Uint64 last_time = SDL_GetPerformanceCounter();
     float shoot_timer = 0.0f;
+    float swarm_dir = 1.0f;
+    float swarm_speed = 70.0f;
+    float enemy_shoot_timer = 0.0f;
+    float enemy_shoot_interval = 0.9f;
 
     printf("Game started with normal player ship!\n");
 
@@ -96,7 +112,63 @@ void run_game(void) {
 
         // Оновлення куль та ворогів
         bullets_update(bullets, MAX_BULLETS, delta_time, 600);
-        enemies_update(enemies, MAX_ENEMIES, delta_time);
+        enemies_update(enemies, MAX_ENEMIES, delta_time, 800, &swarm_dir, swarm_speed, 14.0f);
+        enemies_try_shoot(enemies, MAX_ENEMIES, bullets, MAX_BULLETS, delta_time, &enemy_shoot_timer, enemy_shoot_interval);
+
+        // Колізії куль із ворогами та гравцем
+        for (int b = 0; b < MAX_BULLETS; b++) {
+            if (!bullets[b].active) {
+                continue;
+            }
+
+            if (!bullets[b].is_enemy) {
+                for (int e = 0; e < MAX_ENEMIES; e++) {
+                    if (!enemies[e].active_enemy) {
+                        continue;
+                    }
+                    if (rects_overlap(bullets[b].x, bullets[b].y, bullets[b].width, bullets[b].height,
+                                      enemies[e].x, enemies[e].y, enemies[e].width, enemies[e].height)) {
+                        bullets[b].active = 0;
+                        enemies[e].health_enemy--;
+                        if (enemies[e].health_enemy <= 0) {
+                            enemies[e].active_enemy = 0;
+                            player.score += (enemies[e].enemy_type == 2) ? 30 : 10;
+                            printf("Score: %d\n", player.score);
+                        }
+                        break;
+                    }
+                }
+            } else if (player.hit_timer <= 0.0f) {
+                if (rects_overlap(bullets[b].x, bullets[b].y, bullets[b].width, bullets[b].height,
+                                  player.x, player.y, player.width, player.height)) {
+                    bullets[b].active = 0;
+                    player.lives--;
+                    player.hit_timer = 1.0f;
+                    printf("Hit! Lives left: %d\n", player.lives);
+                    if (player.lives <= 0) {
+                        printf("Game Over! Final score: %d\n", player.score);
+                        running = 0;
+                    }
+                }
+            }
+        }
+
+        if (running && enemies_reached_player(enemies, MAX_ENEMIES, player.y)) {
+            printf("Game Over! Enemies reached player. Final score: %d\n", player.score);
+            running = 0;
+        }
+
+        if (running && enemies_count_active(enemies, MAX_ENEMIES) == 0) {
+            printf("Wave cleared! Score: %d\n", player.score);
+            enemies_init(enemies, MAX_ENEMIES);
+            enemies_spawn_swarm(enemies, MAX_ENEMIES);
+            swarm_dir = 1.0f;
+            swarm_speed += 20.0f;
+            enemy_shoot_interval -= 0.1f;
+            if (enemy_shoot_interval < 0.35f) {
+                enemy_shoot_interval = 0.35f;
+            }
+        }
 
         // Рендеринг
         SDL_SetRenderDrawColor(renderer, 15, 15, 30, 255);
@@ -104,13 +176,14 @@ void run_game(void) {
 
         enemies_render(renderer, enemies, MAX_ENEMIES, enemyTextures);
         player_render(renderer, &player, shipTexture);
-        bullets_render(renderer, bullets, MAX_BULLETS, laserTexture);
+        bullets_render(renderer, bullets, MAX_BULLETS, laserTexture, enemyBulletTexture);
 
         SDL_RenderPresent(renderer);
     }
 
     if (shipTexture) SDL_DestroyTexture(shipTexture);
     if (laserTexture) SDL_DestroyTexture(laserTexture);
+    if (enemyBulletTexture) SDL_DestroyTexture(enemyBulletTexture);
     if (enemyTextures[0]) SDL_DestroyTexture(enemyTextures[0]);
     if (enemyTextures[1]) SDL_DestroyTexture(enemyTextures[1]);
     if (enemyTextures[2]) SDL_DestroyTexture(enemyTextures[2]);
