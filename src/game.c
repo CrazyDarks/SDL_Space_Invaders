@@ -2,6 +2,7 @@
 #include "player.h"
 #include "bullet.h"
 #include "enemy.h"
+#include "bunker.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -73,6 +74,10 @@ void run_game(void) {
     enemies_init(enemies, MAX_ENEMIES);
     enemies_spawn_swarm(enemies, MAX_ENEMIES);
 
+    BunkerBlock bunkers[MAX_BUNKER_BLOCKS];
+    bunkers_init(bunkers, MAX_BUNKER_BLOCKS);
+    bunkers_spawn(bunkers, MAX_BUNKER_BLOCKS, 800, 425.0f);
+
     int running = 1;
     SDL_Event event;
     Uint64 last_time = SDL_GetPerformanceCounter();
@@ -115,9 +120,31 @@ void run_game(void) {
         enemies_update(enemies, MAX_ENEMIES, delta_time, 800, &swarm_dir, swarm_speed, 14.0f);
         enemies_try_shoot(enemies, MAX_ENEMIES, bullets, MAX_BULLETS, delta_time, &enemy_shoot_timer, enemy_shoot_interval);
 
-        // Колізії куль із ворогами та гравцем
+        // Колізії куль із бункерами, ворогами та гравцем
         for (int b = 0; b < MAX_BULLETS; b++) {
             if (!bullets[b].active) {
+                continue;
+            }
+
+            int hit_bunker = 0;
+            for (int k = 0; k < MAX_BUNKER_BLOCKS; k++) {
+                if (!bunkers[k].active) {
+                    continue;
+                }
+                if (rects_overlap(bullets[b].x, bullets[b].y, bullets[b].width, bullets[b].height,
+                                  bunkers[k].x, bunkers[k].y, bunkers[k].width, bunkers[k].height)) {
+                    bullets[b].active = 0;
+                    if (bullets[b].is_enemy) {
+                        bunkers[k].health--;
+                        if (bunkers[k].health <= 0) {
+                            bunkers[k].active = 0;
+                        }
+                    }
+                    hit_bunker = 1;
+                    break;
+                }
+            }
+            if (hit_bunker) {
                 continue;
             }
 
@@ -153,6 +180,22 @@ void run_game(void) {
             }
         }
 
+        // Якщо ворог опустився на бункер — блок руйнується
+        for (int e = 0; e < MAX_ENEMIES; e++) {
+            if (!enemies[e].active_enemy) {
+                continue;
+            }
+            for (int k = 0; k < MAX_BUNKER_BLOCKS; k++) {
+                if (!bunkers[k].active) {
+                    continue;
+                }
+                if (rects_overlap(enemies[e].x, enemies[e].y, enemies[e].width, enemies[e].height,
+                                  bunkers[k].x, bunkers[k].y, bunkers[k].width, bunkers[k].height)) {
+                    bunkers[k].active = 0;
+                }
+            }
+        }
+
         if (running && enemies_reached_player(enemies, MAX_ENEMIES, player.y)) {
             printf("Game Over! Enemies reached player. Final score: %d\n", player.score);
             running = 0;
@@ -175,6 +218,7 @@ void run_game(void) {
         SDL_RenderClear(renderer);
 
         enemies_render(renderer, enemies, MAX_ENEMIES, enemyTextures);
+        bunkers_render(renderer, bunkers, MAX_BUNKER_BLOCKS);
         player_render(renderer, &player, shipTexture);
         bullets_render(renderer, bullets, MAX_BULLETS, laserTexture, enemyBulletTexture);
 
