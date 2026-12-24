@@ -261,14 +261,14 @@ void run_game(void) {
         printf("Warning: Failed to load Image/Heart1.2.png: %s\n", SDL_GetError());
     }
 
-    SDL_Texture *playBtnTexture = IMG_LoadTexture(renderer, "Image/Button_Play1.2.png");
+    SDL_Texture *playBtnTexture = IMG_LoadTexture(renderer, "Image/Button_Play_AI.png");
     if (!playBtnTexture) {
-        printf("Warning: Failed to load Image/Button_Play1.2.png: %s\n", SDL_GetError());
+        printf("Warning: Failed to load Image/Button_Play_AI.png: %s\n", SDL_GetError());
     }
 
-    SDL_Texture *exitBtnTexture = IMG_LoadTexture(renderer, "Image/Button_Exit1.2.png");
+    SDL_Texture *exitBtnTexture = IMG_LoadTexture(renderer, "Image/Button_Exit_AI.png");
     if (!exitBtnTexture) {
-        printf("Warning: Failed to load Image/Button_Exit1.2.png: %s\n", SDL_GetError());
+        printf("Warning: Failed to load Image/Button_Exit_AI.png: %s\n", SDL_GetError());
     }
 
     // Завантажуємо масив текстур для різних типів ворогів
@@ -302,9 +302,8 @@ void run_game(void) {
                    &swarm_dir, &swarm_speed, &enemy_shoot_timer, &enemy_shoot_interval,
                    &rocket_cooldown, &rocket_timer, &shoot_timer);
 
-    SDL_Rect btnSrc = { 0, 6, 32, 20 };
-    SDL_Rect playRect = { 240, 175, 128, 80 };
-    SDL_Rect exitRect = { 432, 175, 128, 80 };
+    SDL_Rect playRect = { 236, 180, 144, 60 };
+    SDL_Rect exitRect = { 420, 180, 144, 60 };
 
     int running = 1;
     SDL_Event event;
@@ -553,28 +552,33 @@ void run_game(void) {
 
             render_text(renderer, fontLarge, "SPACE INVADERS", 400, 75, titleColor, 1);
 
+            int hoverPlay = point_in_rect(mx, my, playRect);
+            int hoverExit = point_in_rect(mx, my, exitRect);
+
             if (playBtnTexture) {
-                SDL_RenderCopy(renderer, playBtnTexture, &btnSrc, &playRect);
+                if (hoverPlay) {
+                    SDL_SetTextureColorMod(playBtnTexture, 255, 255, 255);
+                } else {
+                    SDL_SetTextureColorMod(playBtnTexture, 215, 220, 230);
+                }
+                SDL_RenderCopy(renderer, playBtnTexture, NULL, &playRect);
             } else {
                 SDL_SetRenderDrawColor(renderer, 50, 180, 90, 255);
                 SDL_RenderFillRect(renderer, &playRect);
-                render_text(renderer, fontSmall, "PLAY", playRect.x + playRect.w / 2, playRect.y + 28, white, 1);
-            }
-            if (point_in_rect(mx, my, playRect)) {
-                SDL_SetRenderDrawColor(renderer, 120, 255, 160, 255);
-                SDL_RenderDrawRect(renderer, &playRect);
+                render_text(renderer, fontSmall, "PLAY", playRect.x + playRect.w / 2, playRect.y + 18, white, 1);
             }
 
             if (exitBtnTexture) {
-                SDL_RenderCopy(renderer, exitBtnTexture, &btnSrc, &exitRect);
+                if (hoverExit) {
+                    SDL_SetTextureColorMod(exitBtnTexture, 255, 255, 255);
+                } else {
+                    SDL_SetTextureColorMod(exitBtnTexture, 215, 220, 230);
+                }
+                SDL_RenderCopy(renderer, exitBtnTexture, NULL, &exitRect);
             } else {
                 SDL_SetRenderDrawColor(renderer, 190, 60, 60, 255);
                 SDL_RenderFillRect(renderer, &exitRect);
-                render_text(renderer, fontSmall, "EXIT", exitRect.x + exitRect.w / 2, exitRect.y + 28, white, 1);
-            }
-            if (point_in_rect(mx, my, exitRect)) {
-                SDL_SetRenderDrawColor(renderer, 255, 120, 120, 255);
-                SDL_RenderDrawRect(renderer, &exitRect);
+                render_text(renderer, fontSmall, "EXIT", exitRect.x + exitRect.w / 2, exitRect.y + 18, white, 1);
             }
 
             render_text(renderer, fontSmall, "Move: A/D or Arrows | Laser: Space | Rocket: E/R/Shift", 400, 290, muted, 1);
