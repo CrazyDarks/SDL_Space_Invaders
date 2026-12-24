@@ -3,7 +3,7 @@
 
 #include <SDL2/SDL.h>
 
-#define MAX_ENEMIES 30
+#define MAX_ENEMIES 100
 
 typedef struct {
     float x, y;
@@ -11,6 +11,7 @@ typedef struct {
     int health_enemy;
     int active_enemy;
     int enemy_type;
+    double angle;
 } Enemy;
 
 void enemies_init(Enemy enemies[], int max);

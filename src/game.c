@@ -45,10 +45,11 @@ void run_game(void) {
     }
 
     // Завантажуємо масив текстур для різних типів ворогів
-    SDL_Texture *enemyTextures[3];
-    enemyTextures[0] = IMG_LoadTexture(renderer, "Image/180.png");    // тип 0: звичайний блок
-    enemyTextures[1] = IMG_LoadTexture(renderer, "Image/90.png");     // тип 1: кут
-    enemyTextures[2] = IMG_LoadTexture(renderer, "Image/cannon.png"); // тип 2: пушка
+    SDL_Texture *enemyTextures[4];
+    enemyTextures[0] = IMG_LoadTexture(renderer, "Image/center_AI.png"); // тип 0: внутрішній блок
+    enemyTextures[1] = IMG_LoadTexture(renderer, "Image/corner_AI.png"); // тип 1: кут корпусу
+    enemyTextures[2] = IMG_LoadTexture(renderer, "Image/cannon_AI.png"); // тип 2: пушка
+    enemyTextures[3] = IMG_LoadTexture(renderer, "Image/edge_AI.png");   // тип 3: прямий борт
 
     Player player;
     player_init(&player, 375.0f, 500.0f);
@@ -113,6 +114,7 @@ void run_game(void) {
     if (enemyTextures[0]) SDL_DestroyTexture(enemyTextures[0]);
     if (enemyTextures[1]) SDL_DestroyTexture(enemyTextures[1]);
     if (enemyTextures[2]) SDL_DestroyTexture(enemyTextures[2]);
+    if (enemyTextures[3]) SDL_DestroyTexture(enemyTextures[3]);
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

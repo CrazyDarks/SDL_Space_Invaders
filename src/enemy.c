@@ -3,17 +3,18 @@
 void enemies_init(Enemy enemies[], int max) {
     for (int i = 0; i < max; i++) {
         enemies[i].active_enemy = 0;
+        enemies[i].angle = 0.0;
     }
 }
 
 void enemies_spawn_swarm(Enemy enemies[], int max) {
-    int cols = 10;
+    int cols = 19;
     int rows = 4; // Збільшуємо до 4 рядів, щоб помістити і пушки, і звичайні блоки, і кути
 
     float enemy_width = 40.0f;
     float enemy_height = 40.0f;
 
-    float start_x = 200.0f;
+    float start_x = 20.0f;
     float start_y = 50.0f;
 
     int count = 0;
@@ -25,20 +26,50 @@ void enemies_spawn_swarm(Enemy enemies[], int max) {
             enemies[count].height = enemy_height;
             enemies[count].health_enemy = 1;
             enemies[count].active_enemy = 1;
+            enemies[count].angle = 0.0;
 
-            // РОЗПОДІЛ ТИПІВ ЗА ПОЗИЦІЯМИ:
-            // Тип 2: Пушки (на самому верху, ряд 0)
-            if (r == 0) {
-                enemies[count].enemy_type = 2; // cannon.png
+            // РОЗПОДІЛ ТИПІВ ЗА ПОЗИЦІЯМИ (суцільний корпус з кутами, бортами та пушками спереду):
+            if (r == 0 && c == 0) {
+                enemies[count].enemy_type = 1; // Лівий верхній кут (┌)
+                enemies[count].angle = 0.0;
             }
-            // Кути рою (можна розставити по кутах сітки з урахуванням повороту через SDL_RenderCopyEx якщо треба)
-            else if ((r == 0 || r == rows - 1) && (c == 0 || c == cols - 1)) {
-                enemies[count].enemy_type = 1; // 90.png
+            else if (r == 0 && c == cols - 1) {
+                enemies[count].enemy_type = 1; // Правий верхній кут (┐)
+                enemies[count].angle = 90.0;
+            }
+            else if (r == rows - 1 && c == cols - 1) {
+                enemies[count].enemy_type = 1; // Правий нижній кут (┘)
+                enemies[count].angle = 180.0;
+            }
+            else if (r == rows - 1 && c == 0) {
+                enemies[count].enemy_type = 1; // Лівий нижній кут (└)
+                enemies[count].angle = 270.0;
+            }
+            else if (r == 0) {
+                enemies[count].enemy_type = 3; // Верхній борт
+                enemies[count].angle = 0.0;
+            }
+            else if (c == cols - 1) {
+                enemies[count].enemy_type = 3; // Правий борт
+                enemies[count].angle = 90.0;
+            }
+            else if (c == 0) {
+                enemies[count].enemy_type = 3; // Лівий борт
+                enemies[count].angle = 270.0;
+            }
+            else if (r == rows - 1) {
+                if (c % 2 == 0) {
+                    enemies[count].enemy_type = 2; // Пушки на передньому краї (через 1 блок)
+                    enemies[count].angle = 0.0;
+                } else {
+                    enemies[count].enemy_type = 3; // Нижній борт між пушками
+                    enemies[count].angle = 180.0;
+                }
             }
             else {
-                // Усі решта — звичайні блоки (180.png)
-                enemies[count].enemy_type = 0; // 180.png
+                enemies[count].enemy_type = 0; // Внутрішні плити броні
             }
+
 
             count++;
         }
@@ -61,16 +92,8 @@ void enemies_render(SDL_Renderer *renderer, Enemy enemies[], int max, SDL_Textur
             int type = enemies[i].enemy_type;
 
             if (textures && textures[type]) {
-                // Якщо це кут (тип 1), можемо використати SDL_RenderCopyEx для повороту залежно від кута (лівий/правий верхній/нижній)
-                if (type == 1) {
-                    double angle = 0.0;
-                    SDL_RendererFlip flip = SDL_FLIP_NONE;
-                    
-                    // Приклад: розгортаємо залежно від положення в сітці
-                    if (rect.x > 400 && rect.y > 100) {
-                        angle = 90.0; // чи інший кут повороту
-                    }
-                    SDL_RenderCopyEx(renderer, textures[type], NULL, &rect, angle, NULL, flip);
+                if (enemies[i].angle != 0.0) {
+                    SDL_RenderCopyEx(renderer, textures[type], NULL, &rect, enemies[i].angle, NULL, SDL_FLIP_NONE);
                 } else {
                     SDL_RenderCopy(renderer, textures[type], NULL, &rect);
                 }
