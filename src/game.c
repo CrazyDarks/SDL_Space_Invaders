@@ -52,8 +52,8 @@ void run_game(void) {
         printf("Warning: Failed to load Image/Laser1.2.png: %s\n", SDL_GetError());
     }
 
-    SDL_Texture *enemyBulletTexture = IMG_LoadTexture(renderer, "Image/Raketa1.2.png");
-    if (!enemyBulletTexture) {
+    SDL_Texture *rocketTexture = IMG_LoadTexture(renderer, "Image/Raketa1.2.png");
+    if (!rocketTexture) {
         printf("Warning: Failed to load Image/Raketa1.2.png: %s\n", SDL_GetError());
     }
 
@@ -82,6 +82,8 @@ void run_game(void) {
     SDL_Event event;
     Uint64 last_time = SDL_GetPerformanceCounter();
     float shoot_timer = 0.0f;
+    const float rocket_cooldown = 4.0f;
+    float rocket_timer = rocket_cooldown;
     float swarm_dir = 1.0f;
     float swarm_speed = 70.0f;
     float enemy_shoot_timer = 0.0f;
@@ -113,6 +115,19 @@ void run_game(void) {
             float spawn_y = player.y;
             bullet_spawn(bullets, MAX_BULLETS, spawn_x, spawn_y);
             shoot_timer = 0.0f;
+        }
+
+        // Періодична ракета на E, R або Left Shift
+        rocket_timer += delta_time;
+        if (rocket_timer > rocket_cooldown) {
+            rocket_timer = rocket_cooldown;
+        }
+        if ((key_state[SDL_SCANCODE_E] || key_state[SDL_SCANCODE_R] || key_state[SDL_SCANCODE_LSHIFT]) &&
+            rocket_timer >= rocket_cooldown) {
+            float spawn_x = player.x + (player.width / 2.0f) - 9.0f;
+            float spawn_y = player.y - 10.0f;
+            bullet_spawn_rocket(bullets, MAX_BULLETS, spawn_x, spawn_y);
+            rocket_timer = 0.0f;
         }
 
         // Оновлення куль та ворогів
@@ -156,11 +171,33 @@ void run_game(void) {
                     if (rects_overlap(bullets[b].x, bullets[b].y, bullets[b].width, bullets[b].height,
                                       enemies[e].x, enemies[e].y, enemies[e].width, enemies[e].height)) {
                         bullets[b].active = 0;
-                        enemies[e].health_enemy--;
-                        if (enemies[e].health_enemy <= 0) {
-                            enemies[e].active_enemy = 0;
-                            player.score += (enemies[e].enemy_type == 2) ? 30 : 10;
-                            printf("Score: %d\n", player.score);
+                        if (bullets[b].is_rocket) {
+                            float cx = enemies[e].x + enemies[e].width / 2.0f;
+                            float cy = enemies[e].y + enemies[e].height / 2.0f;
+                            for (int s = 0; s < MAX_ENEMIES; s++) {
+                                if (!enemies[s].active_enemy) {
+                                    continue;
+                                }
+                                float sx = enemies[s].x + enemies[s].width / 2.0f;
+                                float sy = enemies[s].y + enemies[s].height / 2.0f;
+                                float dx = sx - cx;
+                                float dy = sy - cy;
+                                if (dx * dx + dy * dy <= 55.0f * 55.0f) {
+                                    enemies[s].health_enemy -= bullets[b].damage;
+                                    if (enemies[s].health_enemy <= 0) {
+                                        enemies[s].active_enemy = 0;
+                                        player.score += (enemies[s].enemy_type == 2) ? 30 : 10;
+                                        printf("Score: %d\n", player.score);
+                                    }
+                                }
+                            }
+                        } else {
+                            enemies[e].health_enemy -= bullets[b].damage;
+                            if (enemies[e].health_enemy <= 0) {
+                                enemies[e].active_enemy = 0;
+                                player.score += (enemies[e].enemy_type == 2) ? 30 : 10;
+                                printf("Score: %d\n", player.score);
+                            }
                         }
                         break;
                     }
@@ -220,14 +257,35 @@ void run_game(void) {
         enemies_render(renderer, enemies, MAX_ENEMIES, enemyTextures);
         bunkers_render(renderer, bunkers, MAX_BUNKER_BLOCKS);
         player_render(renderer, &player, shipTexture);
-        bullets_render(renderer, bullets, MAX_BULLETS, laserTexture, enemyBulletTexture);
+        bullets_render(renderer, bullets, MAX_BULLETS, laserTexture, rocketTexture);
+
+        // Індикатор перезарядки ракети (лівий нижній кут)
+        if (rocketTexture) {
+            SDL_Rect icon_rect = { 12, 560, 16, 26 };
+            SDL_RenderCopy(renderer, rocketTexture, NULL, &icon_rect);
+        }
+        SDL_Rect bar_bg = { 34, 568, 100, 12 };
+        SDL_SetRenderDrawColor(renderer, 40, 40, 60, 255);
+        SDL_RenderFillRect(renderer, &bar_bg);
+        int fill_w = (int)(100.0f * (rocket_timer / rocket_cooldown));
+        if (fill_w > 0) {
+            SDL_Rect bar_fill = { 34, 568, fill_w, 12 };
+            if (rocket_timer >= rocket_cooldown) {
+                SDL_SetRenderDrawColor(renderer, 180, 80, 255, 255);
+            } else {
+                SDL_SetRenderDrawColor(renderer, 220, 140, 50, 255);
+            }
+            SDL_RenderFillRect(renderer, &bar_fill);
+        }
+        SDL_SetRenderDrawColor(renderer, 160, 170, 190, 255);
+        SDL_RenderDrawRect(renderer, &bar_bg);
 
         SDL_RenderPresent(renderer);
     }
 
     if (shipTexture) SDL_DestroyTexture(shipTexture);
     if (laserTexture) SDL_DestroyTexture(laserTexture);
-    if (enemyBulletTexture) SDL_DestroyTexture(enemyBulletTexture);
+    if (rocketTexture) SDL_DestroyTexture(rocketTexture);
     if (enemyTextures[0]) SDL_DestroyTexture(enemyTextures[0]);
     if (enemyTextures[1]) SDL_DestroyTexture(enemyTextures[1]);
     if (enemyTextures[2]) SDL_DestroyTexture(enemyTextures[2]);
