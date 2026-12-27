@@ -85,7 +85,3 @@ make asan
 ```bash
 make clean
 ```
-
-## Poznámka k odevzdání (Kelvin)
-
-Do systému Kelvin nahrávejte pouze zdrojové a potřebné soubory: `src/*.c`, `src/*.h`, `Image/`, `arial.ttf`, `Makefile` a `README.md` (bez binárních souborů a `highscores.txt`).
