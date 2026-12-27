@@ -29,51 +29,50 @@ void enemies_spawn_swarm(Enemy enemies[], int max) {
             enemies[count].active_enemy = 1;
             enemies[count].angle = 0.0;
 
-            // РОЗПОДІЛ ТИПІВ ЗА ПОЗИЦІЯМИ (суцільний корпус з кутами, бортами та пушками спереду):
             if (r == 0 && c == 0) {
-                enemies[count].enemy_type = 1; // Лівий верхній кут (┌)
+                enemies[count].enemy_type = 1; 
                 enemies[count].angle = 0.0;
             }
             else if (r == 0 && c == cols - 1) {
-                enemies[count].enemy_type = 1; // Правий верхній кут (┐)
+                enemies[count].enemy_type = 1; 
                 enemies[count].angle = 90.0;
             }
             else if (r == rows - 1 && c == cols - 1) {
-                enemies[count].enemy_type = 1; // Правий нижній кут (┘)
+                enemies[count].enemy_type = 1; 
                 enemies[count].angle = 180.0;
             }
             else if (r == rows - 1 && c == 0) {
-                enemies[count].enemy_type = 1; // Лівий нижній кут (└)
+                enemies[count].enemy_type = 1; 
                 enemies[count].angle = 270.0;
             }
             else if (r == 0) {
-                enemies[count].enemy_type = 3; // Верхній борт
+                enemies[count].enemy_type = 3; 
                 enemies[count].angle = 0.0;
             }
             else if (c == cols - 1) {
-                enemies[count].enemy_type = 3; // Правий борт
+                enemies[count].enemy_type = 3; 
                 enemies[count].angle = 90.0;
             }
             else if (c == 0) {
-                enemies[count].enemy_type = 3; // Лівий борт
+                enemies[count].enemy_type = 3; 
                 enemies[count].angle = 270.0;
             }
             else if (r == rows - 1) {
                 if (c % 2 == 0) {
-                    enemies[count].enemy_type = 2; // Пушки на передньому краї (через 1 блок)
+                    enemies[count].enemy_type = 2; 
                     enemies[count].angle = 0.0;
                 } else {
-                    enemies[count].enemy_type = 3; // Нижній борт між пушками
+                    enemies[count].enemy_type = 3; 
                     enemies[count].angle = 180.0;
                 }
             }
             else {
-                enemies[count].enemy_type = 0; // Внутрішні плити броні
+                enemies[count].enemy_type = 0; 
             }
 
 
             if (enemies[count].enemy_type == 2) {
-                enemies[count].health_enemy = 2; // Пушки міцніші
+                enemies[count].health_enemy = 2; 
             }
 
             count++;

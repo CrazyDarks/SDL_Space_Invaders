@@ -8,11 +8,11 @@ Hráč ovládá vesmírnou loď ve spodní části obrazovky a snaží se zniči
 
 ### Hlavní funkce
 
-- **Úvodní menu** s tlačítky `PLAY` a `EXIT` a zobrazením **Top 5 nejlepších skóre** (ukládaných do souboru `highscores.txt`).
+- **Úvodní menu** s výběrem obtížnosti (`EASY` / `NORMAL` / `HARD` – počet životů, rychlost formace, frekvence střelby nepřátel a cooldown rakety), tlačítky `PLAY` a `EXIT` a zobrazením **Top 5 nejlepších skóre** (ukládaných do souboru `highscores.txt`).
 - **Hráčova loď** s plynulým pohybem doleva/doprava a krátkou nezranitelností po zásahu (blikání).
 - **Dvě zbraně hráče**:
   - **Laser** (`Space`) s krátkým cooldownem (`0.15 s`).
-  - **Raketa** (`E` / `R` / `Left Shift`) s cooldownem (`4 s`), ukazatelem nabití vlevo dole a plošným výbuchem (poškození `3` v okruhu `55 px`).
+  - **Raketa** (`E`) s cooldownem (`4 s`), ukazatelem nabití vlevo dole a plošným výbuchem (poškození `3` v okruhu `55 px`).
 - **Nepřátelská formace**:
   - Bloky pancíře (`1 HP`, `10` bodů) a děla (`2 HP`, `30` bodů).
   - Náhodná palba z aktivních děl směrem na hráče.
@@ -30,7 +30,7 @@ Hráč ovládá vesmírnou loď ve spodní části obrazovky a snaží se zniči
 | --- | --- |
 | Pohyb doleva / doprava | `A` / `D` nebo `←` / `→` |
 | Výstřel laseru | `Space` |
-| Výstřel rakety | `E`, `R` nebo `Left Shift` |
+| Výstřel rakety | `E`|
 | Spuštění / restart hry | `Enter`, `Space` nebo kliknutí na `PLAY` |
 | Návrat do menu / ukončení | `Esc` nebo kliknutí na `EXIT` |
 

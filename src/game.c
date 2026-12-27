@@ -106,20 +106,20 @@ static void explosions_render(SDL_Renderer *renderer, Explosion ex[], int max) {
         float r = ex[i].max_radius * (0.25f + 0.75f * p);
         Uint8 alpha = (Uint8)((1.0f - p) * 230.0f);
 
-        // Зовнішня червона хвиля вибуху
+        
         int outer_sz = (int)(2.0f * r);
         SDL_Rect outer_rect = { (int)(ex[i].x - r), (int)(ex[i].y - r), outer_sz, outer_sz };
         SDL_SetRenderDrawColor(renderer, 235, 55, 25, (Uint8)(alpha * 0.7f));
         SDL_RenderFillRect(renderer, &outer_rect);
 
-        // Середній помаранчевий шар
+        
         float mid_r = r * 0.65f;
         int mid_sz = (int)(2.0f * mid_r);
         SDL_Rect mid_rect = { (int)(ex[i].x - mid_r), (int)(ex[i].y - mid_r), mid_sz, mid_sz };
         SDL_SetRenderDrawColor(renderer, 255, 145, 20, alpha);
         SDL_RenderFillRect(renderer, &mid_rect);
 
-        // Яскраве жовто-біле ядро
+        
         if (p < 0.7f) {
             float core_r = r * 0.325f;
             int core_sz = (int)(2.0f * core_r);
@@ -128,7 +128,6 @@ static void explosions_render(SDL_Renderer *renderer, Explosion ex[], int max) {
             SDL_RenderFillRect(renderer, &core_rect);
         }
 
-        // 8 піксельних іскор, що розлітаються
         float dist = ex[i].max_radius * (0.3f + 1.0f * p);
         int spark_sz = (int)(6.0f - 3.0f * p);
         if (spark_sz < 3) spark_sz = 3;
@@ -149,7 +148,7 @@ static void explosions_render(SDL_Renderer *renderer, Explosion ex[], int max) {
 }
 
 static void start_new_game(Player *player, Bullet bullets[], Enemy enemies[], BunkerBlock bunkers[],
-                           Explosion explosions[], int *wave, float *swarm_dir, float *swarm_speed,
+                           Explosion explosions[], int difficulty, int *wave, float *swarm_dir, float *swarm_speed,
                            float *enemy_shoot_timer, float *enemy_shoot_interval,
                            float *rocket_cooldown, float *rocket_timer, float *shoot_timer) {
     player_init(player, 375.0f, 500.0f);
@@ -160,10 +159,22 @@ static void start_new_game(Player *player, Bullet bullets[], Enemy enemies[], Bu
     bunkers_spawn(bunkers, MAX_BUNKER_BLOCKS, 800, 425.0f);
     explosions_init(explosions, MAX_EXPLOSIONS);
 
-    player->lives = 3;
-    *swarm_speed = 70.0f;
-    *enemy_shoot_interval = 0.9f;
-    *rocket_cooldown = 4.0f;
+    if (difficulty == 0) {
+        player->lives = 5;
+        *swarm_speed = 50.0f;
+        *enemy_shoot_interval = 1.2f;
+        *rocket_cooldown = 3.0f;
+    } else if (difficulty == 2) {
+        player->lives = 2;
+        *swarm_speed = 100.0f;
+        *enemy_shoot_interval = 0.6f;
+        *rocket_cooldown = 5.0f;
+    } else {
+        player->lives = 3;
+        *swarm_speed = 70.0f;
+        *enemy_shoot_interval = 0.9f;
+        *rocket_cooldown = 4.0f;
+    }
 
     *wave = 1;
     *swarm_dir = 1.0f;
@@ -230,7 +241,6 @@ void run_game(void) {
         return;
     }
 
-    // Завантаження шрифтів
     TTF_Font *fontLarge = TTF_OpenFont("arial.ttf", 36);
     if (!fontLarge) {
         printf("Warning: Failed to load arial.ttf (36): %s\n", TTF_GetError());
@@ -240,7 +250,6 @@ void run_game(void) {
         printf("Warning: Failed to load arial.ttf (20): %s\n", TTF_GetError());
     }
 
-    // Завантаження текстур із папки Image/
     SDL_Texture *shipTexture = IMG_LoadTexture(renderer, "Image/Ship1.2.png");
     if (!shipTexture) {
         printf("Warning: Failed to load Image/Ship1.2.png: %s\n", SDL_GetError());
@@ -271,12 +280,12 @@ void run_game(void) {
         printf("Warning: Failed to load Image/Button_Exit_AI.png: %s\n", SDL_GetError());
     }
 
-    // Завантажуємо масив текстур для різних типів ворогів
+    
     SDL_Texture *enemyTextures[4];
-    enemyTextures[0] = IMG_LoadTexture(renderer, "Image/center_AI.png"); // тип 0: внутрішній блок
-    enemyTextures[1] = IMG_LoadTexture(renderer, "Image/corner_AI.png"); // тип 1: кут корпусу
-    enemyTextures[2] = IMG_LoadTexture(renderer, "Image/cannon_AI.png"); // тип 2: пушка
-    enemyTextures[3] = IMG_LoadTexture(renderer, "Image/edge_AI.png");   // тип 3: прямий борт
+    enemyTextures[0] = IMG_LoadTexture(renderer, "Image/center_AI.png"); 
+    enemyTextures[1] = IMG_LoadTexture(renderer, "Image/corner_AI.png"); 
+    enemyTextures[2] = IMG_LoadTexture(renderer, "Image/cannon_AI.png"); 
+    enemyTextures[3] = IMG_LoadTexture(renderer, "Image/edge_AI.png");   
 
     Player player;
     Bullet bullets[MAX_BULLETS];
@@ -288,6 +297,7 @@ void run_game(void) {
     int highscore_count = scores_load(highscores, MAX_HIGHSCORES, HIGHSCORES_FILE);
 
     GameState state = STATE_MENU;
+    int difficulty = 1; 
     int wave = 1;
 
     float shoot_timer = 0.0f;
@@ -298,12 +308,18 @@ void run_game(void) {
     float enemy_shoot_timer = 0.0f;
     float enemy_shoot_interval = 0.9f;
 
-    start_new_game(&player, bullets, enemies, bunkers, explosions, &wave,
+    start_new_game(&player, bullets, enemies, bunkers, explosions, difficulty, &wave,
                    &swarm_dir, &swarm_speed, &enemy_shoot_timer, &enemy_shoot_interval,
                    &rocket_cooldown, &rocket_timer, &shoot_timer);
 
-    SDL_Rect playRect = { 236, 180, 144, 60 };
-    SDL_Rect exitRect = { 420, 180, 144, 60 };
+    SDL_Rect diffRects[3] = {
+        { 190, 140, 120, 36 },
+        { 340, 140, 120, 36 },
+        { 490, 140, 120, 36 }
+    };
+    const char *diffLabels[3] = { "EASY", "NORMAL", "HARD" };
+    SDL_Rect playRect = { 236, 200, 144, 60 };
+    SDL_Rect exitRect = { 420, 200, 144, 60 };
 
     int running = 1;
     SDL_Event event;
@@ -322,8 +338,18 @@ void run_game(void) {
                 running = 0;
             } else if (state == STATE_MENU) {
                 if (event.type == SDL_KEYDOWN) {
-                    if (event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_SPACE) {
-                        start_new_game(&player, bullets, enemies, bunkers, explosions, &wave,
+                    if (event.key.keysym.sym == SDLK_LEFT || event.key.keysym.sym == SDLK_a) {
+                        difficulty = (difficulty + 2) % 3;
+                    } else if (event.key.keysym.sym == SDLK_RIGHT || event.key.keysym.sym == SDLK_d) {
+                        difficulty = (difficulty + 1) % 3;
+                    } else if (event.key.keysym.sym == SDLK_1) {
+                        difficulty = 0;
+                    } else if (event.key.keysym.sym == SDLK_2) {
+                        difficulty = 1;
+                    } else if (event.key.keysym.sym == SDLK_3) {
+                        difficulty = 2;
+                    } else if (event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_SPACE) {
+                        start_new_game(&player, bullets, enemies, bunkers, explosions, difficulty, &wave,
                                        &swarm_dir, &swarm_speed, &enemy_shoot_timer, &enemy_shoot_interval,
                                        &rocket_cooldown, &rocket_timer, &shoot_timer);
                         state = STATE_PLAYING;
@@ -333,8 +359,13 @@ void run_game(void) {
                 } else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
                     int mx = event.button.x;
                     int my = event.button.y;
+                    for (int i = 0; i < 3; i++) {
+                        if (point_in_rect(mx, my, diffRects[i])) {
+                            difficulty = i;
+                        }
+                    }
                     if (point_in_rect(mx, my, playRect)) {
-                        start_new_game(&player, bullets, enemies, bunkers, explosions, &wave,
+                        start_new_game(&player, bullets, enemies, bunkers, explosions, difficulty, &wave,
                                        &swarm_dir, &swarm_speed, &enemy_shoot_timer, &enemy_shoot_interval,
                                        &rocket_cooldown, &rocket_timer, &shoot_timer);
                         state = STATE_PLAYING;
@@ -349,7 +380,7 @@ void run_game(void) {
             } else if (state == STATE_GAMEOVER) {
                 if (event.type == SDL_KEYDOWN) {
                     if (event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_SPACE) {
-                        start_new_game(&player, bullets, enemies, bunkers, explosions, &wave,
+                        start_new_game(&player, bullets, enemies, bunkers, explosions, difficulty, &wave,
                                        &swarm_dir, &swarm_speed, &enemy_shoot_timer, &enemy_shoot_interval,
                                        &rocket_cooldown, &rocket_timer, &shoot_timer);
                         state = STATE_PLAYING;
@@ -360,7 +391,7 @@ void run_game(void) {
                     int mx = event.button.x;
                     int my = event.button.y;
                     if (point_in_rect(mx, my, playRect)) {
-                        start_new_game(&player, bullets, enemies, bunkers, explosions, &wave,
+                        start_new_game(&player, bullets, enemies, bunkers, explosions, difficulty, &wave,
                                        &swarm_dir, &swarm_speed, &enemy_shoot_timer, &enemy_shoot_interval,
                                        &rocket_cooldown, &rocket_timer, &shoot_timer);
                         state = STATE_PLAYING;
@@ -374,10 +405,8 @@ void run_game(void) {
         if (state == STATE_PLAYING) {
             const Uint8 *key_state = SDL_GetKeyboardState(NULL);
 
-            // Рух гравця
             player_update(&player, delta_time, key_state, 800);
 
-            // Стрільба на ПРОБІЛ (Space)
             shoot_timer += delta_time;
             if (key_state[SDL_SCANCODE_SPACE] && shoot_timer >= 0.15f) {
                 float spawn_x = player.x + (player.width / 2.0f) - 4.0f;
@@ -386,12 +415,11 @@ void run_game(void) {
                 shoot_timer = 0.0f;
             }
 
-            // Періодична ракета на E, R або Left Shift
             rocket_timer += delta_time;
             if (rocket_timer > rocket_cooldown) {
                 rocket_timer = rocket_cooldown;
             }
-            if ((key_state[SDL_SCANCODE_E] || key_state[SDL_SCANCODE_R] || key_state[SDL_SCANCODE_LSHIFT]) &&
+            if ((key_state[SDL_SCANCODE_E]) &&
                 rocket_timer >= rocket_cooldown) {
                 float spawn_x = player.x + (player.width / 2.0f) - 9.0f;
                 float spawn_y = player.y - 10.0f;
@@ -399,13 +427,11 @@ void run_game(void) {
                 rocket_timer = 0.0f;
             }
 
-            // Оновлення куль, ворогів та вибухів
             bullets_update(bullets, MAX_BULLETS, delta_time, 600);
             enemies_update(enemies, MAX_ENEMIES, delta_time, 800, &swarm_dir, swarm_speed, 14.0f);
             enemies_try_shoot(enemies, MAX_ENEMIES, bullets, MAX_BULLETS, delta_time, &enemy_shoot_timer, enemy_shoot_interval);
             explosions_update(explosions, MAX_EXPLOSIONS, delta_time);
 
-            // Колізії куль із бункерами, ворогами та гравцем
             for (int b = 0; b < MAX_BULLETS; b++) {
                 if (!bullets[b].active) {
                     continue;
@@ -500,7 +526,6 @@ void run_game(void) {
                 }
             }
 
-            // Якщо ворог опустився на бункер — блок руйнується
             if (state == STATE_PLAYING) {
                 for (int e = 0; e < MAX_ENEMIES; e++) {
                     if (!enemies[e].active_enemy) {
@@ -539,7 +564,6 @@ void run_game(void) {
             }
         }
 
-        // Рендеринг
         SDL_SetRenderDrawColor(renderer, 15, 15, 30, 255);
         SDL_RenderClear(renderer);
 
@@ -550,7 +574,26 @@ void run_game(void) {
             int mx = 0, my = 0;
             SDL_GetMouseState(&mx, &my);
 
-            render_text(renderer, fontLarge, "SPACE INVADERS", 400, 75, titleColor, 1);
+            render_text(renderer, fontLarge, "SPACE INVADERS", 400, 40, titleColor, 1);
+            render_text(renderer, fontSmall, "DIFFICULTY:", 400, 108, white, 1);
+
+            for (int i = 0; i < 3; i++) {
+                if (difficulty == i) {
+                    SDL_SetRenderDrawColor(renderer, 120, 70, 210, 255);
+                } else {
+                    SDL_SetRenderDrawColor(renderer, 40, 45, 70, 255);
+                }
+                SDL_RenderFillRect(renderer, &diffRects[i]);
+
+                if (difficulty == i) {
+                    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+                } else {
+                    SDL_SetRenderDrawColor(renderer, 110, 120, 150, 255);
+                }
+                SDL_RenderDrawRect(renderer, &diffRects[i]);
+
+                render_text(renderer, fontSmall, diffLabels[i], diffRects[i].x + diffRects[i].w / 2, diffRects[i].y + 7, white, 1);
+            }
 
             int hoverPlay = point_in_rect(mx, my, playRect);
             int hoverExit = point_in_rect(mx, my, exitRect);
@@ -581,7 +624,7 @@ void run_game(void) {
                 render_text(renderer, fontSmall, "EXIT", exitRect.x + exitRect.w / 2, exitRect.y + 18, white, 1);
             }
 
-            render_text(renderer, fontSmall, "Move: A/D or Arrows | Laser: Space | Rocket: E/R/Shift", 400, 290, muted, 1);
+            render_text(renderer, fontSmall, "Move: A/D or Arrows | Laser: Space | Rocket: E", 400, 290, muted, 1);
             render_highscores(renderer, fontSmall, highscores, highscore_count, 400, 345);
         } else if (state == STATE_PLAYING) {
             enemies_render(renderer, enemies, MAX_ENEMIES, enemyTextures);
@@ -590,7 +633,6 @@ void run_game(void) {
             bullets_render(renderer, bullets, MAX_BULLETS, laserTexture, rocketTexture);
             explosions_render(renderer, explosions, MAX_EXPLOSIONS);
 
-            // HUD зверху: рахунок, хвиля та сердечка життів
             SDL_Color hudColor = { 235, 240, 255, 255 };
             char hud_buf[64];
             snprintf(hud_buf, sizeof(hud_buf), "SCORE: %d   WAVE: %d", player.score, wave);
@@ -606,7 +648,6 @@ void run_game(void) {
                 }
             }
 
-            // Індикатор перезарядки ракети (лівий нижній кут)
             if (rocketTexture) {
                 SDL_Rect icon_rect = { 12, 560, 16, 26 };
                 SDL_RenderCopy(renderer, rocketTexture, NULL, &icon_rect);
@@ -628,7 +669,7 @@ void run_game(void) {
             SDL_RenderDrawRect(renderer, &bar_bg);
 
             SDL_Color labelColor = { 190, 195, 220, 255 };
-            render_text(renderer, fontSmall, "E/R/SHIFT", 142, 562, labelColor, 0);
+            render_text(renderer, fontSmall, "E", 142, 562, labelColor, 0);
         } else if (state == STATE_GAMEOVER) {
             SDL_Color red = { 255, 80, 80, 255 };
             SDL_Color white = { 240, 240, 250, 255 };
